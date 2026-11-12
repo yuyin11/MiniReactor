@@ -18,7 +18,9 @@ public:
 private:
   static int const kInitEventListSize = 16;
 
+  // updateChannel, removeChannel
   void update(int operation, Channel *channel);
+  // poll
   void fillActiveChannels(int numEvents, ChannelList *activeChannels) const;
 
   int epollfd_;

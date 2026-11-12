@@ -9,6 +9,7 @@ add_library(reactor_net STATIC
   src/tcpconnection.cpp
   src/tcpserver.cpp
   src/epollpoller.cpp
+  src/timerqueue.cpp
 )
 
 target_include_directories(reactor_net
