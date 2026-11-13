@@ -4,6 +4,7 @@
 #include "reactor/net/eventloop.h"
 #include "reactor/net/inetaddress.h"
 #include "reactor/net/tcpconnection.h"
+
 #include <cstdio>
 #include <memory>
 
@@ -34,7 +35,7 @@ void TcpServer::start() {
   }
 }
 
-void TcpServer::newConnection(int connfd, const InetAddress &peerAddr) {
+void TcpServer::newConnection(int connfd, InetAddress const &peerAddr) {
   fprintf(stderr, "[TcpServer] new connection fd=%d from %s\n", connfd,
           peerAddr.toIpPort().c_str());
   // conn
@@ -48,7 +49,7 @@ void TcpServer::newConnection(int connfd, const InetAddress &peerAddr) {
   conn->start();
 }
 
-void TcpServer::removeConnection(const TcpConnectionPtr &conn) {
+void TcpServer::removeConnection(TcpConnectionPtr const &conn) {
   int fd = conn->fd();
   fprintf(stderr, "[TcpServer] remove connection fd=%d\n", fd);
   connections_.erase(fd);

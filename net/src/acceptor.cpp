@@ -4,7 +4,7 @@
 #include <unistd.h>
 
 namespace reactor::net {
-Acceptor::Acceptor(EventLoop *loop, const InetAddress &listenAddr,
+Acceptor::Acceptor(EventLoop *loop, InetAddress const &listenAddr,
                    bool reusePort)
     : loop_(loop), acceptSocket_(Socket::createNonblocking()),
       acceptChannel_(loop, acceptSocket_.fd()), listenAddr_(listenAddr) {

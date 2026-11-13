@@ -52,7 +52,7 @@ void TcpConnection::send(std::string const &msg) {
   sendInLoop(msg);
 }
 
-void TcpConnection::sendInLoop(const std::string &msg) {
+void TcpConnection::sendInLoop(std::string const &msg) {
   ssize_t nwrote = 0;
   size_t remaining = msg.size();
   bool faultError = false;
