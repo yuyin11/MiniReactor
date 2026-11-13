@@ -21,7 +21,7 @@ void Socket::setNonBlocking(bool on) {
   if (on)
     flags |= O_NONBLOCK;
   else
-    flags &= O_NONBLOCK;
+    flags &= ~O_NONBLOCK;
   ::fcntl(fd_, F_SETFL, flags);
 }
 

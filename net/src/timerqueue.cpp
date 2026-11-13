@@ -97,6 +97,7 @@ void TimerQueue::handleRead() {
 
   int64_t now = nowMs();
 
+  // get expired
   std::vector<Timer *> expired;
   while (!ordered_.empty() && (*ordered_.begin())->whenMs <= now) {
     Timer *t = *ordered_.begin();
@@ -104,6 +105,7 @@ void TimerQueue::handleRead() {
     expired.push_back(t);
   }
 
+  // run
   for (Timer *t : expired) {
     TimerId id = t->id;
     TimerCallback cb = t->callback;
@@ -122,6 +124,8 @@ void TimerQueue::handleRead() {
       timers_.erase(id);
     }
   }
+
+  // reset
   resetTimerfd();
 }
 
