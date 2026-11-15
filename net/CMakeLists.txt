@@ -16,5 +16,3 @@ target_include_directories(reactor_net
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-
-target_link_libraries(reactor_net PUBLIC Threads::Threads)
