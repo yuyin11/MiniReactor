@@ -40,7 +40,7 @@ TEST_CASE("Buffer append and retrieve", "[buffer]") {
   }
 }
 
-TEST_CASE("Buffer move and plus", "[buffer]") {
+TEST_CASE("Buffer move and expansion", "[buffer]") {
   Buffer buf(16);
   std::string msg = "ABCDEF";
   buf.append(msg);
