@@ -2,6 +2,7 @@
 #pragma once
 
 #include <sys/epoll.h>
+
 #include <vector>
 
 namespace reactor::net {
@@ -10,21 +11,21 @@ class Channel;
 
 class Poller {
 public:
-  using ChannelList = std::vector<Channel *>;
+  using ChannelList = std::vector<Channel*>;
 
-  explicit Poller(EventLoop *loop) : ownerLoop_(loop) {}
+  explicit Poller(EventLoop* loop) : ownerLoop_(loop) {}
   virtual ~Poller() = default;
 
-  Poller(Poller const &) = delete;
-  Poller &operator=(Poller const &) = delete;
+  Poller(Poller const&) = delete;
+  Poller& operator=(Poller const&) = delete;
 
-  virtual void poll(int timeoutMs, ChannelList *activeChannels) = 0;
+  virtual void poll(int timeoutMs, ChannelList* activeChannels) = 0;
 
-  virtual void updateChannel(Channel *) = 0;
-  virtual void removeChannel(Channel *) = 0;
+  virtual void updateChannel(Channel*) = 0;
+  virtual void removeChannel(Channel*) = 0;
 
 protected:
-  EventLoop *ownerLoop_;
+  EventLoop* ownerLoop_;
 };
 
-} // namespace reactor::net
+}  // namespace reactor::net

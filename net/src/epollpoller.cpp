@@ -1,33 +1,33 @@
 
 #include "reactor/net/epollpoller.h"
-#include "reactor/net/channel.h"
-#include "reactor/net/poller.h"
+
+#include <sys/epoll.h>
+#include <unistd.h>
 
 #include <cassert>
 #include <cerrno>
 #include <cstring>
-#include <sys/epoll.h>
-#include <unistd.h>
+
+#include "reactor/net/channel.h"
+#include "reactor/net/poller.h"
 
 namespace reactor::net {
-EpollPoller::EpollPoller(EventLoop *loop)
-    : Poller(loop), epollfd_(::epoll_create1(EPOLL_CLOEXEC)),
-      events_(kInitEventListSize) {
+EpollPoller::EpollPoller(EventLoop* loop)
+    : Poller(loop), epollfd_(::epoll_create1(EPOLL_CLOEXEC)), readyEvents_(kInitEventListSize) {
   assert(epollfd_ >= 0);
 }
 
 EpollPoller::~EpollPoller() { ::close(epollfd_); }
 
-void EpollPoller::poll(int timeoutMs, ChannelList *activeChannels) {
-  int numEvents = ::epoll_wait(epollfd_, events_.data(),
-                               static_cast<int>(events_.size()), timeoutMs);
+void EpollPoller::poll(int timeoutMs, ChannelList* activeChannels) {
+  int numEvents = ::epoll_wait(epollfd_, readyEvents_.data(), static_cast<int>(readyEvents_.size()), timeoutMs);
   int savedErrno = errno;
 
   if (numEvents > 0) {
     fillActiveChannels(numEvents, activeChannels);
     // resize
-    if (static_cast<size_t>(numEvents) == events_.size()) {
-      events_.resize(events_.size() * 2);
+    if (static_cast<size_t>(numEvents) == readyEvents_.size()) {
+      readyEvents_.resize(readyEvents_.size() * 2);
     }
   } else if (numEvents < 0) {
     if (savedErrno != EINTR) {
@@ -36,16 +36,15 @@ void EpollPoller::poll(int timeoutMs, ChannelList *activeChannels) {
   }
 }
 
-void EpollPoller::fillActiveChannels(int numEvents,
-                                     ChannelList *activeChannels) const {
+void EpollPoller::fillActiveChannels(int numEvents, ChannelList* activeChannels) const {
   for (int i = 0; i < numEvents; ++i) {
-    auto *channel = static_cast<Channel *>(events_[i].data.ptr);
-    channel->setRevents(events_[i].events);
+    auto* channel = static_cast<Channel*>(readyEvents_[i].data.ptr);
+    channel->setRevents(readyEvents_[i].events);
     activeChannels->push_back(channel);
   }
 }
 
-void EpollPoller::updateChannel(Channel *channel) {
+void EpollPoller::updateChannel(Channel* channel) {
   int index = channel->index();
   int fd = channel->fd();
 
@@ -53,11 +52,20 @@ void EpollPoller::updateChannel(Channel *channel) {
     if (index == Channel::kNew) {
       channels_[fd] = channel;
     }
+    // 重复添加可能返回EEXIST
     update(EPOLL_CTL_ADD, channel);
+  } else if (index == Channel::kAdded) {
+    if (channel->isNoneEvents()) {
+      update(EPOLL_CTL_DEL, channel);
+      channel->setIndex(Channel::kDeleted);
+    } else {
+      // MOD 和 DEL 未注册时可能返回ENOENT
+      update(EPOLL_CTL_MOD, channel);
+    }
   }
 }
 
-void EpollPoller::removeChannel(Channel *channel) {
+void EpollPoller::removeChannel(Channel* channel) {
   int fd = channel->fd();
   channels_.erase(fd);
 
@@ -67,7 +75,7 @@ void EpollPoller::removeChannel(Channel *channel) {
   channel->setIndex(Channel::kNew);
 }
 
-void EpollPoller::update(int operation, Channel *channel) {
+void EpollPoller::update(int operation, Channel* channel) {
   epoll_event ev;
   std::memset(&ev, 0, sizeof(ev));
   ev.events = channel->event();
@@ -78,4 +86,4 @@ void EpollPoller::update(int operation, Channel *channel) {
   }
 }
 
-} // namespace reactor::net
+}  // namespace reactor::net

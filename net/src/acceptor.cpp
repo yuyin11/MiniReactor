@@ -1,14 +1,16 @@
 // Acceptor.cpp
 #include "reactor/net/acceptor.h"
-#include "reactor/net/eventloop.h"
+
 #include <unistd.h>
 
-namespace reactor::net {
-Acceptor::Acceptor(EventLoop *loop, InetAddress const &listenAddr,
-                   bool reusePort)
-    : loop_(loop), acceptSocket_(Socket::createNonblocking()),
-      acceptChannel_(loop, acceptSocket_.fd()), listenAddr_(listenAddr) {
+#include "reactor/net/eventloop.h"
 
+namespace reactor::net {
+Acceptor::Acceptor(EventLoop* loop, InetAddress const& listenAddr, bool reusePort)
+    : loop_(loop),
+      acceptSocket_(Socket::createNonblocking()),
+      acceptChannel_(loop, acceptSocket_.fd()),
+      listenAddr_(listenAddr) {
   acceptSocket_.setReuseAddr(true);
   acceptSocket_.setReusePort(reusePort);
   acceptSocket_.bind(*listenAddr.getSockAddr());
@@ -29,7 +31,7 @@ void Acceptor::listen() {
 
 void Acceptor::handleRead() {
   struct sockaddr_in peerAddr;
-  int connfd = acceptSocket_.accept(&peerAddr);
+  int connfd = acceptSocket_.accept(&peerAddr);  // 主要操作
 
   if (connfd >= 0) {
     InetAddress peer(peerAddr);
@@ -41,4 +43,4 @@ void Acceptor::handleRead() {
   }
 }
 
-} // namespace reactor::net
+}  // namespace reactor::net

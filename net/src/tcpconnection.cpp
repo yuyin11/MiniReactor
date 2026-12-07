@@ -1,27 +1,25 @@
 
 #include "reactor/net/tcpconnection.h"
-#include "reactor/net/eventloop.h"
+
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
-#include <sys/socket.h>
-#include <unistd.h>
+
+#include "reactor/net/eventloop.h"
 
 namespace reactor::net {
-TcpConnection::TcpConnection(EventLoop *loop, int connfd,
-                             InetAddress const &peerAddr)
-    : loop_(loop), socket_(connfd), channel_(loop, connfd), peerAddr_(peerAddr),
-      state_(kConnected) {
+TcpConnection::TcpConnection(EventLoop* loop, int connfd, InetAddress const& peerAddr)
+    : loop_(loop), socket_(connfd), channel_(loop, connfd), peerAddr_(peerAddr), state_(kConnected) {
   channel_.setReadCallback([this] { handleRead(); });
   channel_.setWriteCallback([this] { handleWrite(); });
   channel_.setCloseCallback([this] { handleClose(); });
   channel_.setErrorCallback([this] { handleError(); });
 }
 
-TcpConnection::~TcpConnection() {
-  fprintf(stderr, "[TcpConnection] fd=%d destroyed\n", socket_.fd());
-}
+TcpConnection::~TcpConnection() { fprintf(stderr, "[TcpConnection] fd=%d destroyed\n", socket_.fd()); }
 
 void TcpConnection::start() {
   state_ = kConnected;
@@ -45,14 +43,14 @@ void TcpConnection::handleRead() {
   }
 }
 
-void TcpConnection::send(std::string const &msg) {
+void TcpConnection::send(std::string const& msg) {
   if (state_ != kConnected) {
     return;
   }
   sendInLoop(msg);
 }
 
-void TcpConnection::sendInLoop(std::string const &msg) {
+void TcpConnection::sendInLoop(std::string const& msg) {
   ssize_t nwrote = 0;
   size_t remaining = msg.size();
   bool faultError = false;
@@ -88,8 +86,7 @@ void TcpConnection::handleWrite() {
     return;
   }
 
-  ssize_t n = ::write(socket_.fd(), outputBuffer_.peek(),
-                      outputBuffer_.readableBytes());
+  ssize_t n = ::write(socket_.fd(), outputBuffer_.peek(), outputBuffer_.readableBytes());
 
   if (n > 0) {
     outputBuffer_.retrieve(n);
@@ -133,9 +130,8 @@ void TcpConnection::handleClose() {
 }
 
 void TcpConnection::handleError() {
-  fprintf(stderr, "[TcpConnection] fd=%d error: %s\n", socket_.fd(),
-          strerror(errno));
+  fprintf(stderr, "[TcpConnection] fd=%d error: %s\n", socket_.fd(), strerror(errno));
   handleClose();
 }
 
-} // namespace reactor::net
+}  // namespace reactor::net

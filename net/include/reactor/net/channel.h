@@ -1,31 +1,24 @@
 
 #pragma once
 
+#include <sys/epoll.h>
+
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <sys/epoll.h>
 
 namespace reactor::net {
 class EventLoop;
 
 class Channel {
 public:
-  Channel(EventLoop *loop, int fd);
+  Channel(EventLoop* loop, int fd);
   ~Channel();
 
-  void setReadCallback(std::function<void()> cb) {
-    readCallback_ = std::move(cb);
-  }
-  void setWriteCallback(std::function<void()> cb) {
-    writeCallback_ = std::move(cb);
-  }
-  void setCloseCallback(std::function<void()> cb) {
-    closeCallback_ = std::move(cb);
-  }
-  void setErrorCallback(std::function<void()> cb) {
-    errorCallback_ = std::move(cb);
-  }
+  void setReadCallback(std::function<void()> cb) { readCallback_ = std::move(cb); }
+  void setWriteCallback(std::function<void()> cb) { writeCallback_ = std::move(cb); }
+  void setCloseCallback(std::function<void()> cb) { closeCallback_ = std::move(cb); }
+  void setErrorCallback(std::function<void()> cb) { errorCallback_ = std::move(cb); }
 
   void enableReading();
   void disableReading();
@@ -48,7 +41,7 @@ public:
   static int const kAdded = 1;
   static int const kDeleted = 2;
 
-  void tie(std::shared_ptr<void> const &obj);
+  void tie(std::shared_ptr<void> const& obj);
 
   void handleEvent();
 
@@ -56,8 +49,10 @@ private:
   void update();
   void handleEventWithGuard();
 
-  EventLoop *loop_;
+  EventLoop* loop_;
+  // 封装单个文件描述符
   int fd_;
+  // 封装关注的事件
   uint32_t events_{0};
   uint32_t revents_{0};
   int index_{-1};
@@ -65,10 +60,11 @@ private:
   std::weak_ptr<void> tie_;
   bool tied_{false};
 
+  // 封装回调函数
   std::function<void()> readCallback_;
   std::function<void()> writeCallback_;
   std::function<void()> closeCallback_;
   std::function<void()> errorCallback_;
 };
 
-} // namespace reactor::net
+}  // namespace reactor::net
